@@ -1,0 +1,22 @@
+<!-- Isolated NAT network for the lab fleet. libvirt's embedded dnsmasq serves
+     DNS, DHCP and PXE. Fixed leases map each VM's MAC to its name and address,
+     so every machine is reachable by name as soon as it first boots. -->
+<network>
+  <name>labnet</name>
+  <forward mode='nat'/>
+  <bridge name='virbr-lab' stp='on' delay='0'/>
+  <dns enable='yes'/>
+  <domain name='lab'/>
+  <ip address='192.168.100.1' netmask='255.255.255.0'>
+    <tftp root='/var/lib/libvirt/tftp'/>
+    <dhcp>
+      <range start='192.168.100.100' end='192.168.100.199'/>
+      <bootp file='pxelinux.0' server='192.168.100.1'/>
+      <host mac='52:54:00:aa:00:10' name='infra' ip='192.168.100.10'/>
+      <host mac='52:54:00:aa:00:11' name='node1' ip='192.168.100.11'/>
+      <host mac='52:54:00:aa:00:12' name='node2' ip='192.168.100.12'/>
+      <host mac='52:54:00:aa:00:13' name='node3' ip='192.168.100.13'/>
+      <host mac='52:54:00:aa:00:14' name='web1' ip='192.168.100.14'/>
+    </dhcp>
+  </ip>
+</network>
