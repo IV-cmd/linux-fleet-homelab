@@ -1,0 +1,10 @@
+# Every empty VM that PXE-boots on labnet gets the AlmaLinux 9.5 installer,
+# which then installs itself unattended from the kickstart file on the host.
+SERIAL 0 115200
+DEFAULT install
+PROMPT 0
+TIMEOUT 50
+
+LABEL install
+  KERNEL alma9/vmlinuz
+  APPEND initrd=alma9/initrd.img ip=dhcp console=ttyS0 console=tty0 inst.ks=http://192.168.100.1:8000/ks.cfg inst.repo=https://vault.almalinux.org/9.5/BaseOS/x86_64/os/
