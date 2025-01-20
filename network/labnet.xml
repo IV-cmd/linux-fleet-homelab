@@ -5,7 +5,15 @@
   <name>labnet</name>
   <forward mode='nat'/>
   <bridge name='virbr-lab' stp='on' delay='0'/>
-  <dns enable='yes'/>
+  <dns enable='yes'>
+    <!-- Static name records. The dhcp leases below fix addresses, but dnsmasq
+         only guarantees DNS names for entries here, independent of lease state. -->
+    <host ip='192.168.100.10'><hostname>infra</hostname></host>
+    <host ip='192.168.100.11'><hostname>node1</hostname></host>
+    <host ip='192.168.100.12'><hostname>node2</hostname></host>
+    <host ip='192.168.100.13'><hostname>node3</hostname></host>
+    <host ip='192.168.100.14'><hostname>web1</hostname></host>
+  </dns>
   <domain name='lab'/>
   <ip address='192.168.100.1' netmask='255.255.255.0'>
     <tftp root='/var/lib/libvirt/tftp'/>
