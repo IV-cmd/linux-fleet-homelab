@@ -1,0 +1,34 @@
+# Baseline every machine in the fleet: packages, time sync, quality-of-life tools.
+- name: baseline the fleet
+  hosts: fleet
+  tasks:
+    - name: enable the EPEL repository for extra tools
+      ansible.builtin.dnf:
+        name: epel-release
+        state: present
+
+    - name: install base packages
+      ansible.builtin.dnf:
+        name:
+          - vim-enhanced
+          - tmux
+          - htop
+          - iotop
+          - sysstat
+          - bind-utils
+          - curl
+          - tar
+          - git
+        state: present
+
+    - name: enable sysstat for performance history
+      ansible.builtin.service:
+        name: sysstat
+        enabled: true
+        state: started
+
+    - name: keep chronyd running for sane time
+      ansible.builtin.service:
+        name: chronyd
+        enabled: true
+        state: started
