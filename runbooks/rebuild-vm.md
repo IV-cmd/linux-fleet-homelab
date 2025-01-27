@@ -12,6 +12,10 @@ That is the point of the lab: nothing is precious, everything is in Git.
 4. `cd ansible && ansible-playbook playbooks/base.yml --limit web1` plus the
    role playbooks that apply.
 
+Measured on the lab host: a rebuild takes about 6 minutes of wall time and no
+interaction. A rebuilt machine has new ssh host keys. `rebuild-vm.sh` forgets
+the old keys when it starts the reinstall.
+
 If the boot loop ever reinstalls a machine that already has an OS, the boot
 order is wrong: it must be `hd,network`, not `network,hd`. An empty disk
 fails to boot and falls through to PXE; an installed disk boots first.

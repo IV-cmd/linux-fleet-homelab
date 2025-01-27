@@ -21,4 +21,8 @@ sudo virt-install \
   --boot hd,network --os-variant centos-stream9 \
   --graphics none --noautoconsole --noreboot >/dev/null
 sudo virsh start "$vm" >/dev/null
+# A rebuilt machine gets new ssh host keys; forget the old ones now so the
+# first login after the install does not fail verification.
+ip=$(grep "name='$vm'" "$(dirname "$0")/../network/labnet.xml" | sed -E "s/.*ip='([^']+)'.*/\1/")
+ssh-keygen -R "$ip" -f "$HOME/.ssh/known_hosts" >/dev/null 2>&1 || true
 echo "$vm is reinstalling; watch with: sudo virsh console $vm"
