@@ -1,0 +1,10 @@
+# Grafana provisioning: prometheus for metrics, loki for logs.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    url: http://localhost:9090
+    isDefault: true
+  - name: Loki
+    type: loki
+    url: http://localhost:3100

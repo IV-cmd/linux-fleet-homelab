@@ -18,6 +18,8 @@
           - bind-utils
           - curl
           - tar
+          - unzip
+          - chkconfig   # systemd-sysv-install symlinks here; needed to enable sysv-wrapped services like grafana
           - git
         state: present
 

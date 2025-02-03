@@ -1,0 +1,177 @@
+# Installs Prometheus, Grafana, Loki and node_exporter from upstream binaries and RPMs.
+- name: node exporter everywhere
+  hosts: fleet
+  vars:
+    node_exporter_version: 1.8.2
+  tasks:
+    - name: download and unpack node_exporter
+      ansible.builtin.unarchive:
+        src: "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+        dest: /tmp
+        remote_src: true
+
+    - name: copy node_exporter into place
+      ansible.builtin.copy:
+        src: "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64/node_exporter"
+        dest: /usr/local/bin/node_exporter
+        mode: '0755'
+        remote_src: true
+
+    - name: run node_exporter as a service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/node_exporter.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Prometheus node exporter
+          After=network.target
+          [Service]
+          ExecStart=/usr/local/bin/node_exporter
+          Restart=always
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: start node_exporter
+      ansible.builtin.systemd:
+        name: node_exporter
+        enabled: true
+        state: started
+        daemon_reload: true
+
+- name: prometheus and grafana on infra
+  hosts: monitoring
+  vars:
+    prometheus_version: 2.55.1
+    loki_version: 3.2.1
+  tasks:
+    - name: install grafana from the official rpm repo
+      ansible.builtin.dnf:
+        name: https://dl.grafana.com/oss/release/grafana-11.3.0-1.x86_64.rpm
+        state: present
+        disable_gpg_check: true
+
+    - name: download and unpack prometheus
+      ansible.builtin.unarchive:
+        src: "https://github.com/prometheus/prometheus/releases/download/v{{ prometheus_version }}/prometheus-{{ prometheus_version }}.linux-amd64.tar.gz"
+        dest: /opt
+        remote_src: true
+        creates: "/opt/prometheus-{{ prometheus_version }}.linux-amd64/prometheus"
+
+    - name: link prometheus binaries
+      ansible.builtin.file:
+        src: "/opt/prometheus-{{ prometheus_version }}.linux-amd64/{{ item }}"
+        dest: "/usr/local/bin/{{ item }}"
+        state: link
+      loop: [prometheus, promtool]
+
+    - name: prometheus config directory
+      ansible.builtin.file:
+        path: /etc/prometheus
+        state: directory
+
+    - name: prometheus config and rules
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "/etc/prometheus/{{ item }}"
+        mode: '0644'
+      loop: [prometheus.yml, alert-rules.yml]
+      notify: restart prometheus
+
+    - name: prometheus data directory
+      ansible.builtin.file:
+        path: /var/lib/prometheus
+        state: directory
+        owner: nobody
+        group: nobody
+
+    - name: run prometheus as a service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/prometheus.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Prometheus
+          After=network.target
+          [Service]
+          User=nobody
+          ExecStart=/usr/local/bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --storage.tsdb.retention.time=7d
+          Restart=always
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: download and unpack loki
+      ansible.builtin.unarchive:
+        src: "https://github.com/grafana/loki/releases/download/v{{ loki_version }}/loki-linux-amd64.zip"
+        dest: /usr/local/bin
+        remote_src: true
+        creates: /usr/local/bin/loki-linux-amd64
+
+    - name: loki is the single binary
+      ansible.builtin.copy:
+        src: /usr/local/bin/loki-linux-amd64
+        dest: /usr/local/bin/loki
+        mode: '0755'
+        remote_src: true
+
+    - name: loki config
+      ansible.builtin.copy:
+        src: loki-config.yml
+        dest: /etc/loki-config.yml
+        mode: '0644'
+
+    - name: run loki as a service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/loki.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Grafana Loki
+          After=network.target
+          [Service]
+          ExecStart=/usr/local/bin/loki -config.file=/etc/loki-config.yml
+          Restart=always
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: start the monitoring services
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+      loop: [prometheus, grafana-server, loki]
+
+  handlers:
+    - name: restart prometheus
+      ansible.builtin.service:
+        name: prometheus
+        state: restarted
+
+- name: grafana provisioning
+  hosts: monitoring
+  tasks:
+    - name: grafana dashboard directory
+      ansible.builtin.file:
+        path: /etc/grafana/dashboards
+        state: directory
+        mode: '0755'
+
+    - name: datasource and dashboard provisioning
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        mode: '0644'
+      loop:
+        - {src: grafana/datasources.yaml, dest: /etc/grafana/provisioning/datasources/datasources.yaml}
+        - {src: grafana/dashboards.yaml, dest: /etc/grafana/provisioning/dashboards/dashboards.yaml}
+
+    - name: fleet dashboard
+      ansible.builtin.copy:
+        src: grafana/fleet-overview.json
+        dest: /etc/grafana/dashboards/fleet-overview.json
+        mode: '0644'
+
+    - name: restart grafana to pick up provisioning
+      ansible.builtin.service:
+        name: grafana-server
+        state: restarted
