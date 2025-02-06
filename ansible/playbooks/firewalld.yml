@@ -9,6 +9,13 @@
         state: enabled
         immediate: true
 
+    - name: node exporter is scraped from infra on every machine
+      ansible.builtin.firewalld:
+        port: 9100/tcp
+        permanent: true
+        state: enabled
+        immediate: true
+
 - name: monitoring ports on infra
   hosts: monitoring
   tasks:
@@ -22,7 +29,6 @@
         - 9090/tcp   # prometheus
         - 3000/tcp   # grafana
         - 3100/tcp   # loki
-        - 9100/tcp   # node exporter
 
 - name: kubernetes ports on nodes
   hosts: k3s_server,k3s_agents
@@ -35,5 +41,4 @@
         immediate: true
       loop:
         - 6443/tcp   # k3s apiserver
-        - 9100/tcp   # node exporter
         - 10250/tcp  # kubelet
