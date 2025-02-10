@@ -1,0 +1,52 @@
+# k3s cluster: one server on node1, two agents on node2/node3.
+# k3s is upstream Kubernetes in one binary; the install script is pinned by version.
+- name: k3s server on node1
+  hosts: k3s_server
+  vars:
+    k3s_version: v1.31.2+k3s1
+  tasks:
+    - name: install k3s server
+      ansible.builtin.shell: |
+        curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" sh -s - server \
+          --write-kubeconfig-mode 644 --disable traefik
+      args:
+        creates: /usr/local/bin/k3s
+
+    - name: kube config directory exists
+      ansible.builtin.file:
+        path: /home/labadmin/.kube
+        state: directory
+        owner: labadmin
+        group: labadmin
+        mode: '0755'
+
+    - name: kubeconfig readable for labadmin
+      ansible.builtin.copy:
+        src: /etc/rancher/k3s/k3s.yaml
+        dest: /home/labadmin/.kube/config
+        owner: labadmin
+        group: labadmin
+        mode: '0600'
+        remote_src: true
+      become: true
+
+- name: fetch the node token
+  hosts: k3s_server
+  tasks:
+    - name: read token
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: token
+
+- name: k3s agents
+  hosts: k3s_agents
+  vars:
+    k3s_version: v1.31.2+k3s1
+  tasks:
+    - name: install k3s agent
+      ansible.builtin.shell: |
+        curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" \
+          K3S_URL="https://192.168.100.11:6443" \
+          K3S_TOKEN="{{ hostvars['node1']['token']['content'] | b64decode | trim }}" sh -
+      args:
+        creates: /usr/local/bin/k3s
