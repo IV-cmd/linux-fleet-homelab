@@ -1,0 +1,6 @@
+# Tiny demo service: one Python http server with two endpoints, no framework.
+# Built with podman on node1: podman build -t localhost/lab-demo:v1 .
+FROM docker.io/library/python:3.12-alpine
+COPY server.py /server.py
+EXPOSE 8080
+CMD ["python", "/server.py"]

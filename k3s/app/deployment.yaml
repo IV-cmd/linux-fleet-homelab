@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab-demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: lab-demo
+  template:
+    metadata:
+      labels:
+        app: lab-demo
+    spec:
+      containers:
+        - name: server
+          image: localhost/lab-demo:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lab-demo
+spec:
+  type: NodePort
+  selector:
+    app: lab-demo
+  ports:
+    - port: 80
+      targetPort: 8080
+      nodePort: 30080

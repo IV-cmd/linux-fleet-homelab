@@ -42,3 +42,14 @@
       loop:
         - 6443/tcp   # k3s apiserver
         - 10250/tcp  # kubelet
+        - 8472/udp   # flannel vxlan between nodes
+
+    - name: trust pod traffic inside the cluster network
+      # flannel-encapsulated packets are forwarded, not input: firewalld drops
+      # forwarded traffic by default, which breaks cross-node pod networking.
+      ansible.builtin.firewalld:
+        source: 10.42.0.0/16
+        zone: trusted
+        permanent: true
+        state: enabled
+        immediate: true
