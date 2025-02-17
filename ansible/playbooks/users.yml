@@ -6,6 +6,9 @@
       - name: ilakkia
         groups: [wheel]
         ssh_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKl3YRN+Ayj8szKRaWlEZX/iwM8j7phySIes54i2Dq1K lab"
+      - name: priya
+        groups: []
+        ssh_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICtJEdbUGIpJCtgaifln+7Zr+quMlOeBTIPVsxgixmDD priya-lab"
   tasks:
     - name: create users
       ansible.builtin.user:
