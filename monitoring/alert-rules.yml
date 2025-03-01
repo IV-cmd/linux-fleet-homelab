@@ -26,8 +26,10 @@ groups:
           summary: "{{ $labels.instance }} memory above 90% used"
 
       - alert: ClockSkew
+        # guests slew for hours after the host resumes from suspend; a short
+        # for: turns a recovering nap into alert noise (see incident 007)
         expr: abs(node_timex_estimated_error_seconds) > 0.5
-        for: 5m
+        for: 15m
         labels:
           severity: warning
         annotations:
