@@ -42,8 +42,26 @@ installs the virtualization stack, defines the network, copies the PXE boot
 files, and creates the empty VMs. From then on, a VM that has never existed
 before can be created empty and will install itself.
 
+## The whole picture
+
+```text
+host (one Linux machine, KVM + libvirt)
+└── labnet 192.168.100.0/24, NAT outbound, dnsmasq does DHCP/DNS/PXE
+    ├── infra .10 ── prometheus :9090, grafana :3000, loki :3100
+    │                  ▲scrapes        ▲dashboards      ▲logs
+    ├── node1 .11 ── k3s server  ──────┼────────────────┤
+    ├── node2 .12 ── k3s agent   ── node_exporter everywhere ──┤
+    ├── node3 .13 ── k3s agent   ── promtail everywhere ───────┘
+    │      └── lab-demo app: 3 replicas, NodePort :30080
+    └── web1  .14 ── practice machine: break me first
+```
+
 ## Operate
 
+- `scripts/verify-fleet.sh` — one command: is the fleet alive and correct?
+- `scripts/patch-and-reboot.sh` — rolling patch of every machine, rebooting
+  the ones that need it one at a time
+- `scripts/onboard-user.sh` — add a user everywhere with their ssh key
 - `runbooks/rebuild-vm.md` — wipe and reinstall any VM in minutes
 - `runbooks/incident-response.md` — the drill for breaking and fixing things
 - `docs/incidents/` — what actually broke, and what each break taught
