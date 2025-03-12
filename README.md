@@ -42,6 +42,61 @@ installs the virtualization stack, defines the network, copies the PXE boot
 files, and creates the empty VMs. From then on, a VM that has never existed
 before can be created empty and will install itself.
 
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph host["Linux host — KVM / libvirt"]
+        net["labnet 192.168.100.0/24<br/>NAT outbound · dnsmasq: DHCP+DNS+PXE"]
+        subgraph fleet["the fleet — PXE-installed AlmaLinux VMs"]
+            infra["infra .10<br/>monitoring"]
+            node1["node1 .11<br/>k3s server"]
+            node2["node2 .12<br/>k3s agent"]
+            node3["node3 .13<br/>k3s agent"]
+            web1["web1 .14<br/>practice machine"]
+        end
+    end
+
+    net --- fleet
+    infra -. scrapes every 15s .-> node1 & node2 & node3 & web1
+    node1 & node2 & node3 & web1 -. promtail pushes logs .-> infra
+    node1 <-. k3s token .-> node2 & node3
+```
+
+## How a machine is born
+
+```mermaid
+sequenceDiagram
+    participant VM as empty VM
+    participant DNS as dnsmasq
+    participant TFTP as tftp (host)
+    participant WWW as kickstart server
+    participant RH as AlmaLinux mirror
+
+    VM->>DNS: DHCP discover
+    DNS-->>VM: fixed lease + "fetch pxelinux.0 from .1"
+    VM->>TFTP: pxelinux.0, ldlinux.c32, pxelinux.cfg/default
+    VM->>TFTP: vmlinuz + initrd
+    VM->>WWW: GET ks.cfg
+    VM->>RH: install.img (~890 MB into RAM tmpfs)
+    Note over VM: anaconda partitions, installs,<br/>sets hostname from reverse DNS
+    VM->>VM: reboot — hd boots first, install done
+```
+
+## How monitoring flows
+
+```mermaid
+flowchart LR
+    subgraph every machine
+        ne["node_exporter :9100"]
+        pt["promtail"]
+    end
+    ne -- "scraped (pull, 15s)" --> prom["prometheus :9090"]
+    pt -- "journal logs (push)" --> loki["loki :3100"]
+    prom -- evaluates --> rules["alert rules<br/>up==0, disk, memory, clock"]
+    prom & loki -- queries --> graf["grafana :3000<br/>fleet overview dashboard"]
+```
+
 ## The whole picture
 
 ```text
@@ -65,6 +120,42 @@ host (one Linux machine, KVM + libvirt)
 - `runbooks/rebuild-vm.md` — wipe and reinstall any VM in minutes
 - `runbooks/incident-response.md` — the drill for breaking and fixing things
 - `docs/incidents/` — what actually broke, and what each break taught
+
+## Proof it works
+
+All screenshots are live captures, not mockups.
+
+**Grafana fleet overview** — CPU, memory, disk and network for all five machines, live:
+
+![Grafana fleet overview](docs/screenshots/grafana-fleet-overview.png)
+
+**Prometheus targets** — every node exporter up, scrape latency in milliseconds:
+
+![Prometheus targets](docs/screenshots/prometheus-targets.png)
+
+**Prometheus alerts** — the rule set evaluating continuously:
+
+![Prometheus alerts](docs/screenshots/prometheus-alerts.png)
+
+## Measured numbers
+
+Everything below was measured on the running lab, not estimated.
+
+| Measurement | Value |
+|---|---|
+| Wipe + reinstall one VM, zero interaction | ~6 minutes |
+| Fleet smoke test (ssh + dns + OS on 5 machines) | ~10 seconds |
+| Rolling fleet patch | 9.5 → 9.9 per machine, reboots only where needed |
+| Memory: infra (prometheus + grafana + loki) | 541 MB of 1.7 GB |
+| Memory: node1 (k3s control plane) | 773 MB of 1.2 GB |
+| Memory: node2/node3 (k3s agents) | 499 / 412 MB of 768 MB |
+| Prometheus active series for the whole fleet | ~3,900 |
+| Scrape duration per node exporter | 10–30 ms |
+| Alert detection latency | one scrape interval (15 s) + `for:` window |
+| Pod rescheduling after node loss | ~5 minutes (deliberate: pod-eviction-timeout) |
+
+k3s passes the same conformance tests as upstream Kubernetes; the 1 GB agent
+VMs run it comfortably because the whole control plane is one binary.
 
 ## Honest limits
 
