@@ -152,7 +152,7 @@ Everything below was measured on the running lab, not estimated.
 | Prometheus active series for the whole fleet | ~3,900 |
 | Scrape duration per node exporter | 10–30 ms |
 | Alert detection latency | one scrape interval (15 s) + `for:` window |
-| Pod rescheduling after node loss | ~5 minutes (deliberate: pod-eviction-timeout) |
+| Pod rescheduling after node loss | ~5 minutes (the pods' default 300 s toleration of the not-ready taint) |
 
 k3s passes the same conformance tests as upstream Kubernetes; the 1 GB agent
 VMs run it comfortably because the whole control plane is one binary.

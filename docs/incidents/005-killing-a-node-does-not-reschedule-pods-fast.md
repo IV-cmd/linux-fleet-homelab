@@ -24,10 +24,14 @@ there.
 
 ## Why it works this way
 
-`pod-eviction-timeout` defaults to 5 minutes. Kubernetes deliberately waits
-because most node failures are transient network partitions, and rescheduling
+Pods are born with a 300-second toleration of the `not-ready` and
+`unreachable` taints (`kubectl get pod -o jsonpath={.spec.tolerations}` shows
+it). When the node stops heartbeating, the controller adds the taint, and the
+pod's own toleration is the countdown. Kubernetes deliberately waits because
+most node failures are transient network partitions, and rescheduling
 stateful things on a partition makes split-brain. High availability is a
-dial, not a switch: faster eviction means more false failovers.
+dial, not a switch: faster eviction means more false failovers — you can tune
+it per-pod by changing `tolerationSeconds`.
 
 ## What I took away
 
