@@ -120,6 +120,7 @@ host (one Linux machine, KVM + libvirt)
 - `runbooks/rebuild-vm.md` — wipe and reinstall any VM in minutes
 - `runbooks/incident-response.md` — the drill for breaking and fixing things
 - `docs/incidents/` — what actually broke, and what each break taught
+- `docs/baseline-hardening.md` — SELinux, ssh, sudo, firewalld, chrony proof
 
 ## Proof it works
 

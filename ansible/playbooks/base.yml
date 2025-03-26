@@ -34,3 +34,21 @@
         name: chronyd
         enabled: true
         state: started
+
+    - name: "ssh hardening: keys only, no password logins"
+      # el9 loads sshd_config.d drop-ins before the main file, and first match
+      # wins: hardening must live in an early drop-in, not in sshd_config.
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/00-lab-hardening.conf
+        content: |
+          PasswordAuthentication no
+          X11Forwarding no
+          MaxAuthTries 3
+        mode: '0600'
+      notify: restart sshd
+
+  handlers:
+    - name: restart sshd
+      ansible.builtin.service:
+        name: sshd
+        state: restarted
