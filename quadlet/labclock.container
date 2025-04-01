@@ -1,0 +1,15 @@
+# A systemd quadlet: podman runs as a proper service with restart policy,
+# journald logging and boot ordering — no handwritten unit file.
+[Unit]
+Description=lab clock demo service
+
+[Container]
+Image=docker.io/library/python:3.12-alpine
+Exec=python -c "import time,sys; [print(f'tick {i}', flush=True) or time.sleep(5) for i in range(99999)]"
+LogDriver=journald
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
