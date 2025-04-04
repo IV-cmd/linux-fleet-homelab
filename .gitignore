@@ -1,0 +1,4 @@
+# never commit the vault password or editor cruft
+.vaultpass
+vaultpass.txt
+*.swp
