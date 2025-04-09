@@ -8,8 +8,10 @@
   tasks:
     - name: Install k3s server
       ansible.builtin.shell: |
+        set -o pipefail
         curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" sh -s - server \
           --write-kubeconfig-mode 644 --disable traefik
+      # noqa: command-instead-of-module — curl|sh is the upstream-prescribed k3s install
       args:
         creates: /usr/local/bin/k3s
 
@@ -46,8 +48,10 @@
   tasks:
     - name: Install k3s agent
       ansible.builtin.shell: |
+        set -o pipefail
         curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" \
           K3S_URL="https://192.168.100.11:6443" \
           K3S_TOKEN="{{ hostvars['node1']['token']['content'] | b64decode | trim }}" sh -
+      # noqa: command-instead-of-module — curl|sh is the upstream-prescribed k3s install
       args:
         creates: /usr/local/bin/k3s
