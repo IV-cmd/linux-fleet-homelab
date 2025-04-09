@@ -1,5 +1,6 @@
+---
 # User and sudo management for the fleet. Users are declared once here.
-- name: manage users
+- name: Manage users
   hosts: fleet
   vars:
     lab_users:
@@ -10,24 +11,24 @@
         groups: []
         ssh_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICtJEdbUGIpJCtgaifln+7Zr+quMlOeBTIPVsxgixmDD priya-lab"
   tasks:
-    - name: create users
+    - name: Create users
       ansible.builtin.user:
         name: "{{ item.name }}"
         groups: "{{ item.groups | default([]) }}"
         shell: /bin/bash
       loop: "{{ lab_users }}"
 
-    - name: install ssh keys
+    - name: Install ssh keys
       ansible.posix.authorized_key:
         user: "{{ item.name }}"
         key: "{{ item.ssh_key }}"
       loop: "{{ lab_users }}"
       when: item.ssh_key is defined
 
-    - name: wheel needs no password in the lab
+    - name: Wheel needs no password in the lab
       ansible.builtin.lineinfile:
         path: /etc/sudoers.d/wheel
-        line: '%wheel ALL=(ALL) NOPASSWD:ALL'
+        line: "%wheel ALL=(ALL) NOPASSWD:ALL"
         create: true
-        mode: '0440'
+        mode: "0440"
         validate: visudo -cf %s

@@ -1,33 +1,34 @@
+---
 # Promtail on every machine ships systemd journal and /var/log to Loki on infra.
-- name: ship logs with promtail
+- name: Ship logs with promtail
   hosts: fleet
   vars:
     promtail_version: 3.2.1
   tasks:
-    - name: download and unpack promtail
+    - name: Download and unpack promtail
       ansible.builtin.unarchive:
         src: "https://github.com/grafana/loki/releases/download/v{{ promtail_version }}/promtail-linux-amd64.zip"
         dest: /usr/local/bin
         remote_src: true
         creates: /usr/local/bin/promtail-linux-amd64
 
-    - name: promtail binary
+    - name: Promtail binary
       ansible.builtin.copy:
         src: /usr/local/bin/promtail-linux-amd64
         dest: /usr/local/bin/promtail
-        mode: '0755'
+        mode: "0755"
         remote_src: true
 
-    - name: promtail config
+    - name: Promtail config
       ansible.builtin.copy:
         src: ../../monitoring/promtail-config.yml
         dest: /etc/promtail-config.yml
-        mode: '0644'
+        mode: "0644"
 
-    - name: run promtail as a service
+    - name: Run promtail as a service
       ansible.builtin.copy:
         dest: /etc/systemd/system/promtail.service
-        mode: '0644'
+        mode: "0644"
         content: |
           [Unit]
           Description=Grafana Promtail
@@ -38,7 +39,7 @@
           [Install]
           WantedBy=multi-user.target
 
-    - name: start promtail
+    - name: Start promtail
       ansible.builtin.systemd:
         name: promtail
         enabled: true

@@ -1,13 +1,14 @@
+---
 # Baseline every machine in the fleet: packages, time sync, quality-of-life tools.
-- name: baseline the fleet
+- name: Baseline the fleet
   hosts: fleet
   tasks:
-    - name: enable the EPEL repository for extra tools
+    - name: Enable the EPEL repository for extra tools
       ansible.builtin.dnf:
         name: epel-release
         state: present
 
-    - name: install base packages
+    - name: Install base packages
       ansible.builtin.dnf:
         name:
           - vim-enhanced
@@ -19,23 +20,23 @@
           - curl
           - tar
           - unzip
-          - chkconfig   # systemd-sysv-install symlinks here; needed to enable sysv-wrapped services like grafana
+          - chkconfig # systemd-sysv-install symlinks here; needed to enable sysv-wrapped services like grafana
           - git
         state: present
 
-    - name: enable sysstat for performance history
+    - name: Enable sysstat for performance history
       ansible.builtin.service:
         name: sysstat
         enabled: true
         state: started
 
-    - name: keep chronyd running for sane time
+    - name: Keep chronyd running for sane time
       ansible.builtin.service:
         name: chronyd
         enabled: true
         state: started
 
-    - name: "ssh hardening: keys only, no password logins"
+    - name: "Ssh hardening: keys only, no password logins"
       # el9 loads sshd_config.d drop-ins before the main file, and first match
       # wins: hardening must live in an early drop-in, not in sshd_config.
       ansible.builtin.copy:
@@ -44,11 +45,11 @@
           PasswordAuthentication no
           X11Forwarding no
           MaxAuthTries 3
-        mode: '0600'
-      notify: restart sshd
+        mode: "0600"
+      notify: Restart sshd
 
   handlers:
-    - name: restart sshd
+    - name: Restart sshd
       ansible.builtin.service:
         name: sshd
         state: restarted

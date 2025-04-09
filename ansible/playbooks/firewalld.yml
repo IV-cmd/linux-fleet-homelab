@@ -1,53 +1,54 @@
+---
 # Firewall baseline: ssh plus per-role ports, everything else dropped on the lab network.
-- name: firewall baseline
+- name: Firewall baseline
   hosts: fleet
   tasks:
-    - name: ssh stays open everywhere
-      ansible.builtin.firewalld:
+    - name: Ssh stays open everywhere
+      ansible.posix.firewalld:
         service: ssh
         permanent: true
         state: enabled
         immediate: true
 
-    - name: node exporter is scraped from infra on every machine
-      ansible.builtin.firewalld:
+    - name: Node exporter is scraped from infra on every machine
+      ansible.posix.firewalld:
         port: 9100/tcp
         permanent: true
         state: enabled
         immediate: true
 
-- name: monitoring ports on infra
+- name: Monitoring ports on infra
   hosts: monitoring
   tasks:
-    - name: open prometheus grafana loki
-      ansible.builtin.firewalld:
+    - name: Open prometheus grafana loki
+      ansible.posix.firewalld:
         port: "{{ item }}"
         permanent: true
         state: enabled
         immediate: true
       loop:
-        - 9090/tcp   # prometheus
-        - 3000/tcp   # grafana
-        - 3100/tcp   # loki
+        - 9090/tcp # prometheus
+        - 3000/tcp # grafana
+        - 3100/tcp # loki
 
-- name: kubernetes ports on nodes
+- name: Kubernetes ports on nodes
   hosts: k3s_server,k3s_agents
   tasks:
-    - name: open k3s and node exporter ports
-      ansible.builtin.firewalld:
+    - name: Open k3s and node exporter ports
+      ansible.posix.firewalld:
         port: "{{ item }}"
         permanent: true
         state: enabled
         immediate: true
       loop:
-        - 6443/tcp   # k3s apiserver
-        - 10250/tcp  # kubelet
-        - 8472/udp   # flannel vxlan between nodes
+        - 6443/tcp # k3s apiserver
+        - 10250/tcp # kubelet
+        - 8472/udp # flannel vxlan between nodes
 
-    - name: trust pod traffic inside the cluster network
+    - name: Trust pod traffic inside the cluster network
       # flannel-encapsulated packets are forwarded, not input: firewalld drops
       # forwarded traffic by default, which breaks cross-node pod networking.
-      ansible.builtin.firewalld:
+      ansible.posix.firewalld:
         source: 10.42.0.0/16
         zone: trusted
         permanent: true
