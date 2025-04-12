@@ -158,10 +158,50 @@ Everything below was measured on the running lab, not estimated.
 k3s passes the same conformance tests as upstream Kubernetes; the 1 GB agent
 VMs run it comfortably because the whole control plane is one binary.
 
+## Since the first pass: hardening, Puppet, hardware drills, alert routing, secrets, backups
+
+- **Baseline hardening evidence** — SELinux enforcing, firewalld zones, LVM
+  layout, sudo and ssh hardening, chrony: [docs/baseline-hardening.md](docs/baseline-hardening.md),
+  with real command output. The ssh hardening itself was a debugging story:
+  el9 loads `sshd_config.d` before the main file and first match wins, so
+  hardening written into `sshd_config` was silently losing.
+- **Puppet alongside Ansible** — web1 and node3 run the puppet agent against
+  [puppet/fleet.pp](puppet/fleet.pp); the comparison writeup is
+  [docs/ansible-vs-puppet.md](docs/ansible-vs-puppet.md).
+- **Hardware health** — RAID 1 and RAID 5 failure/rebuild drills on web1
+  (incidents 008 and 010), a VirtualBMC `ipmitool power cycle` drill
+  (incident 009), smartctl/smartd notes, and a disk-failure runbook.
+  Incident 010 is the one to read: the second disk failure during a RAID 5
+  rebuild is demonstrated to permanent data loss, including the part where
+  mdadm *refuses* to let you do it administratively and the drill needs real
+  error injection.
+- **Podman quadlet** — [quadlet/labclock.container](quadlet/labclock.container)
+  runs under a systemd user service on web1 with linger enabled.
+- **Alertmanager routing** — alerts route to a webhook receiver writing
+  `/var/log/alerts.jsonl`, proven end-to-end by stopping an exporter and
+  reading the delivered payload. **The receiver is a stand-in; the routing is
+  real.** It is not PagerDuty-ready: swap the webhook URL for a real receiver
+  and the routing carries over unchanged.
+- **Secrets** — [ansible/group_vars/secrets.yml](ansible/group_vars/secrets.yml)
+  is AES256 vault-encrypted in the repo; the restic password lives there and
+  in `/root/.restic-password` on infra, nowhere else.
+- **Backups** — nightly restic backup on infra, copied off-box to a second
+  repo on the host over sftp. Both copies restore-tested (checksums in
+  [runbooks/backup-restore.md](runbooks/backup-restore.md)).
+- **CI** — every push runs shellcheck, ksvalidator, ansible-lint and
+  puppet-lint. The first run caught 27 violations in my own playbooks.
+
 ## Honest limits
 
-- This is practice infrastructure, not production: no backups, no redundancy,
-  one host that everything depends on.
+- The backups' off-box copy is still inside the same building (the lab host).
+  A real setup adds a third copy off-site or in a cloud bucket — the mechanism
+  is one more `restic copy` line.
+- The alert receiver is a demo python sink, not email or PagerDuty. The
+  routing structure is real, the endpoint is a stand-in.
+- Host suspend/resume is a recurring fault injector (incidents 007 and 011):
+  clocks on the VMs do not step after a suspend because chrony only steps at
+  startup. `chronyc makestep` is the manual fix.
+- One host that everything depends on; no redundancy at the host level.
 - The lab password is published in this repo on purpose; the machines are
   unreachable outside the host's private NAT network. Never reuse it anywhere.
 - Prometheus retention and Grafana storage are small on purpose.
