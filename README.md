@@ -134,9 +134,13 @@ All screenshots are live captures, not mockups.
 
 ![Prometheus targets](docs/screenshots/prometheus-targets.png)
 
-**Prometheus alerts** — the rule set evaluating continuously:
+**Prometheus alerts** — the rule set evaluating continuously (all quiet after the clock incident cleared):
 
 ![Prometheus alerts](docs/screenshots/prometheus-alerts.png)
+
+**The k3s demo app answering** — `hello from lab-demo-78d9db6ff5-kqwzf`: one of three replicas, load-balanced across the 3-node cluster through a NodePort:
+
+![k3s app](docs/screenshots/k3s-app.png)
 
 ## Measured numbers
 
@@ -154,6 +158,15 @@ Everything below was measured on the running lab, not estimated.
 | Scrape duration per node exporter | 10–30 ms |
 | Alert detection latency | one scrape interval (15 s) + `for:` window |
 | Pod rescheduling after node loss | ~5 minutes (the pods' default 300 s toleration of the not-ready taint) |
+| RAID 5 rebuild speed, unthrottled loopbacks | ~300 MB/s — a 1 GB array in ~5 s |
+| RAID 5 rebuild window throttled to 1 MB/s | `finish=15.0min` — the real exposure shape |
+| RAID 5 second failure mid-rebuild | array `broken`, reads EIO, data unrecoverable even after the disk returned |
+| Backup restore test, local copy | checksum identical to live file |
+| Backup restore test, off-box copy on host | 27 files restored, sha256 matched infra exactly |
+| Backup snapshots in each repo | 5 and 5 — the nightly copy is keeping pace |
+| Alerts delivered to the sink | 23 entries in `/var/log/alerts.jsonl` (test drills included) |
+| Clock error after 3-day host suspend | 268,677 s slow; one `chronyc makestep` → nanoseconds |
+| CI wall time for all four linters | ~30 s per push |
 
 k3s passes the same conformance tests as upstream Kubernetes; the 1 GB agent
 VMs run it comfortably because the whole control plane is one binary.
